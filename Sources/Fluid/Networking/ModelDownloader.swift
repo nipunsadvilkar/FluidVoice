@@ -79,8 +79,26 @@ final class HuggingFaceModelDownloader {
         self.baseResolveURL = resolveBase
     }
 
+    /// Set a custom path where local models are stored
+    /// Call this method to specify where your manually downloaded models are located
+    /// - Parameter localPath: Absolute path to the directory containing the model files
+    static func setLocalModelsPath(_ localPath: String) {
+        setenv("FLUID_LOCAL_MODELS", localPath, 1)
+        DebugLogger.shared.info("[ModelDL] Set local models path to: \(localPath)", source: "ModelDownloader")
+    }
+    
+    /// Get the currently set local models path
+    static func getLocalModelsPath() -> String? {
+        return ProcessInfo.processInfo.environment["FLUID_LOCAL_MODELS"]
+    }
+
     func ensureModelsPresent(at targetRoot: URL, onProgress: ((Double, String) -> Void)? = nil) async throws {
         try FileManager.default.createDirectory(at: targetRoot, withIntermediateDirectories: true)
+
+        // Check if user has provided local models first
+        if try await copyLocalModelsIfAvailable(to: targetRoot, onProgress: onProgress) {
+            return
+        }
 
         // Build list of files to download (flatten directories via HF API tree)
         var pendingFiles: [String] = []
@@ -149,6 +167,103 @@ final class HuggingFaceModelDownloader {
                 DebugLogger.shared.info("[ModelDL] Overall progress: \(fallbackCompleted)/\(fallbackTotal)", source: "ModelDownloader")
             }
         }
+    }
+
+    /// Check for locally downloaded models and copy them if available
+    /// This method looks for models in common download locations and user-specified paths
+    private func copyLocalModelsIfAvailable(to targetRoot: URL, onProgress: ((Double, String) -> Void)? = nil) async throws -> Bool {
+        let fm = FileManager.default
+        
+        // Common locations where users might have downloaded models
+        let possiblePaths = [
+            // User's Downloads folder
+            URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Downloads/parakeet-tdt-0.6b-v3-coreml"),
+            URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Downloads/parakeet-coreml"),
+            URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Downloads/FluidInference-parakeet-tdt-0.6b-v3-coreml"),
+            
+            // Desktop
+            URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Desktop/parakeet-tdt-0.6b-v3-coreml"),
+            URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Desktop/parakeet-coreml"),
+            URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Desktop/FluidInference-parakeet-tdt-0.6b-v3-coreml"),
+            
+            // Documents
+            URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Documents/parakeet-tdt-0.6b-v3-coreml"),
+            URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Documents/parakeet-coreml"),
+            URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Documents/FluidInference-parakeet-tdt-0.6b-v3-coreml"),
+        ]
+        
+        // Also check for environment variable pointing to local models
+        if let customPath = ProcessInfo.processInfo.environment["FLUID_LOCAL_MODELS"] {
+            let customURL = URL(fileURLWithPath: customPath)
+            // Insert at beginning to prioritize user-specified path
+            possiblePaths.insert(customURL, at: 0)
+        }
+        
+        for localPath in possiblePaths {
+            if try await checkAndCopyModelsFrom(localPath: localPath, to: targetRoot, onProgress: onProgress) {
+                return true
+            }
+        }
+        
+        return false
+    }
+    
+    /// Check if all required model files exist at the given local path and copy them if they do
+    private func checkAndCopyModelsFrom(localPath: URL, to targetRoot: URL, onProgress: ((Double, String) -> Void)? = nil) async throws -> Bool {
+        let fm = FileManager.default
+        
+        guard fm.fileExists(atPath: localPath.path) else {
+            DebugLogger.shared.debug("[ModelDL] Local path not found: \(localPath.path)", source: "ModelDownloader")
+            return false
+        }
+        
+        DebugLogger.shared.info("[ModelDL] Checking for local models at: \(localPath.path)", source: "ModelDownloader")
+        
+        // Check if all required files exist
+        let requiredItems = self.requiredItems()
+        var foundFiles: [(source: URL, destination: URL)] = []
+        
+        for item in requiredItems {
+            let sourcePath = localPath.appendingPathComponent(item.path)
+            let destPath = targetRoot.appendingPathComponent(item.path)
+            
+            if fm.fileExists(atPath: sourcePath.path) {
+                foundFiles.append((source: sourcePath, destination: destPath))
+                DebugLogger.shared.debug("[ModelDL] Found local file: \(item.path)", source: "ModelDownloader")
+            } else {
+                DebugLogger.shared.debug("[ModelDL] Missing local file: \(item.path) at \(sourcePath.path)", source: "ModelDownloader")
+                return false
+            }
+        }
+        
+        // If we have all files, copy them
+        if foundFiles.count == requiredItems.count {
+            DebugLogger.shared.info("[ModelDL] All required files found locally. Copying to target location...", source: "ModelDownloader")
+            
+            for (index, filePair) in foundFiles.enumerated() {
+                let progress = Double(index) / Double(foundFiles.count)
+                onProgress?(progress, filePair.source.lastPathComponent)
+                
+                // Create destination directory if needed
+                let destDir = filePair.destination.deletingLastPathComponent()
+                try fm.createDirectory(at: destDir, withIntermediateDirectories: true)
+                
+                // Remove existing file if it exists
+                if fm.fileExists(atPath: filePair.destination.path) {
+                    try fm.removeItem(at: filePair.destination)
+                }
+                
+                // Copy the file/directory
+                try fm.copyItem(at: filePair.source, to: filePair.destination)
+                DebugLogger.shared.info("[ModelDL] Copied: \(filePair.source.lastPathComponent)", source: "ModelDownloader")
+            }
+            
+            onProgress?(1.0, "Local models copied successfully")
+            DebugLogger.shared.info("[ModelDL] Successfully copied all local models to target location", source: "ModelDownloader")
+            return true
+        }
+        
+        return false
     }
 
     private func requiredItems() -> [ModelItem] {
