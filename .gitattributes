@@ -3,3 +3,18 @@
 # This helps prevent team ID conflicts by merging non-conflicting changes automatically
 # Contributors should still be careful not to commit team ID changes
 parakeet-tdt-0.6b-v3-coreml filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/config.json filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/Decoder.mlmodelc filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/JointDecisionv2.mlmodelc filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/mlpackages filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/ParakeetDecoder.mlmodelc filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/Melspectrogram_15s.mlmodelc filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/parakeet_v3_vocab.json filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/parakeet_vocab.json filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/Preprocessor.mlmodelc filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/RNNTJoint.mlmodelc filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/MelEncoder.mlmodelc filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/ParakeetEncoder_15s.mlmodelc filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/README.md filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/Encoder.mlmodelc filter=lfs diff=lfs merge=lfs -text
+parakeet-tdt-0.6b-v3-coreml/JointDecision.mlmodelc filter=lfs diff=lfs merge=lfs -text
