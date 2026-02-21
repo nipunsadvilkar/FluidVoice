@@ -1,5 +1,6 @@
 import Combine
 import SwiftUI
+import AppKit
 
 @MainActor
 final class VoiceEngineSettingsViewModel: ObservableObject {
@@ -26,6 +27,10 @@ final class VoiceEngineSettingsViewModel: ObservableObject {
     @Published var downloadProgress: Double = 0.0
 
     @Published var removeFillerWordsEnabled: Bool
+    
+    /// Local model path for manual model selection
+    @Published var localModelPath: String = ""
+    @Published var showLocalModelPicker: Bool = false
 
     init(settings: SettingsStore, appServices: AppServices) {
         self.settings = settings
@@ -220,5 +225,37 @@ final class VoiceEngineSettingsViewModel: ObservableObject {
 
     func setSelectedSpeechProvider(_ provider: SettingsStore.SpeechModel.Provider) {
         self.selectedSpeechProvider = provider
+    }
+    
+    func selectLocalModelPath() {
+        let panel = NSOpenPanel()
+        panel.title = "Select Parakeet Model Directory"
+        panel.message = "Select the directory containing Parakeet CoreML models (MelEncoder.mlmodelc, Decoder.mlmodelc, JointDecision.mlmodelc, parakeet_v3_vocab.json)"
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = false
+        panel.allowsMultipleSelection = false
+        
+        if panel.runModal() == .OK {
+            if let selectedPath = panel.url?.path {
+                self.localModelPath = selectedPath
+                
+                // Set the local models path using the static method
+                HuggingFaceModelDownloader.setLocalModelsPath(selectedPath)
+                
+                // Update UI immediately
+                self.localModelPath = "Set: \(selectedPath)"
+                
+                // Refresh model status in background
+                Task {
+                    await self.asr.checkIfModelsExistAsync()
+                    
+                    DispatchQueue.main.async {
+                        // Show success feedback after validation
+                        self.localModelPath = "✓ Models path set: \(selectedPath)"
+                    }
+                }
+            }
+        }
     }
 }

@@ -175,7 +175,7 @@ final class HuggingFaceModelDownloader {
         let fm = FileManager.default
         
         // Common locations where users might have downloaded models
-        let possiblePaths = [
+        var possiblePaths = [
             // User's Downloads folder
             URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Downloads/parakeet-tdt-0.6b-v3-coreml"),
             URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Downloads/parakeet-coreml"),

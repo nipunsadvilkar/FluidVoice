@@ -136,6 +136,11 @@ extension VoiceEngineSettingsView {
                 )
 
                 Divider().padding(.vertical, 4)
+                
+                // Local Model Path Section
+                self.localModelSection
+
+                Divider().padding(.vertical, 4)
 
                 // Filler Words Section
                 self.fillerWordsSection
@@ -499,6 +504,47 @@ extension VoiceEngineSettingsView {
             .fill(self.theme.palette.cardBackground.opacity(0.8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(self.theme.palette.cardBorder.opacity(0.5), lineWidth: 1)))
     }
+
+    // MARK: - Local Model Path Section
+    
+    var localModelSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Local Parakeet Models").font(.body)
+                    Text("Select a directory containing manually downloaded Parakeet CoreML models")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Browse...") {
+                    self.viewModel.selectLocalModelPath()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .tint(.blue)
+            }
+
+            if !self.viewModel.localModelPath.isEmpty {
+                Text(self.viewModel.localModelPath)
+                    .font(.caption)
+                    .foregroundStyle(self.viewModel.localModelPath.hasPrefix("✓") ? .green : 
+                                   self.viewModel.localModelPath.hasPrefix("❌") ? .red : .secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(self.theme.palette.cardBackground.opacity(0.5))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(self.theme.palette.cardBorder.opacity(0.3), lineWidth: 1)
+                            )
+                    )
+            }
+        }
+    }
+
+    // MARK: - Filler Words Section
 
     var fillerWordsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
